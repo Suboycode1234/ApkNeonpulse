@@ -1,2 +1,3 @@
+--no-index
+--find-links ./wheels
 panda3d
-protobuf
