@@ -24,9 +24,9 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Install Host Panda3D 1.11 Dev & Setuptools
+      - name: Install Host Panda3D 1.11 Dev & Build Dependencies
         run: |
-          python -m pip install --upgrade pip setuptools wheel protobuf packaging
+          python -m pip install --upgrade pip setuptools wheel packaging protobuf
           pip install --pre --extra-index-url https://archive.panda3d.org/simple panda3d
           python -c "import panda3d; print('Installed Panda3D:', panda3d.__version__); assert panda3d.__version__.startswith('1.11')"
 
@@ -44,6 +44,8 @@ jobs:
           python -c "import pathlib; assert len(list(pathlib.Path('assets/textures').glob('*.png'))) >= 34; assert len(list(pathlib.Path('sfx').glob('*.wav'))) >= 30"
 
       - name: Build Android App Bundle (.aab) via bdist_apps
+        env:
+          PIP_FIND_LINKS: ${{ github.workspace }}/wheels
         run: |
           python setup.py bdist_apps
 

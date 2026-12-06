@@ -10,6 +10,7 @@ setup(
             "application_id": "com.suboycode.neonpulse",
             "android_version_code": 1,
             "requirements_path": "requirements-android.txt",
+            "use_optimized_wheels": False,
             "platforms": ["android"],
             "gui_apps": {
                 "neonpulse": "main.py",
@@ -31,6 +32,7 @@ setup(
                     "hud",
                     "input_controller",
                     "models",
+                    "rig_core",
                     "textures",
                     "touch_controls",
                 ]
