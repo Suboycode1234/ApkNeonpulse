@@ -9,6 +9,7 @@ setup(
         "build_apps": {
             "application_id": "com.suboycode.neonpulse",
             "android_version_code": 1,
+            "requirements_path": "requirements-android.txt",
             "platforms": ["android"],
             "gui_apps": {
                 "neonpulse": "main.py",
