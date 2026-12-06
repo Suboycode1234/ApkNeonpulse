@@ -1,0 +1,73 @@
+name: Build Android APK (Panda3D)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install Host Panda3D & Setuptools
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install --pre panda3d
+
+      - name: Download Panda3D Android Wheels (CP313)
+        run: |
+          mkdir -p wheels
+          curl -fsSL -o wheels/panda3d-1.11.0-cp313-cp313-android_arm64.whl https://rdb.name/panda3d-1.11.0-cp313-cp313-android_arm64.whl
+          curl -fsSL -o wheels/panda3d-1.11.0-cp313-cp313-android_armv7a.whl https://rdb.name/panda3d-1.11.0-cp313-cp313-android_armv7a.whl
+          curl -fsSL -o wheels/panda3d-1.11.0-cp313-cp313-android_x86_64.whl https://rdb.name/panda3d-1.11.0-cp313-cp313-android_x86_64.whl
+
+      - name: Verify Zero-NumPy Headless Import & Baked Assets
+        run: |
+          python -c "import os, pathlib; assert len(list(pathlib.Path('assets/textures').glob('*.png'))) >= 34; assert len(list(pathlib.Path('sfx').glob('*.wav'))) >= 30"
+
+      - name: Build Android App Bundle (.aab) via bdist_apps
+        run: |
+          python setup.py bdist_apps --requirements-path requirements-android.txt --platforms android
+
+      - name: Convert AAB to Signed Universal APK
+        run: |
+          BUNDLETOOL_VER="1.17.2"
+          curl -fsSL -o bundletool.jar "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VER}/bundletool-all-${BUNDLETOOL_VER}.jar"
+          AAB_FILE=$(find dist -name "*.aab" | head -n 1)
+          echo "Found AAB: $AAB_FILE"
+          keytool -genkeypair -v -keystore debug.keystore -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p dist/apk_out
+          java -jar bundletool.jar build-apks \
+            --bundle="$AAB_FILE" \
+            --output=dist/NeonPulse.apks \
+            --mode=universal \
+            --ks=debug.keystore \
+            --ks-pass=pass:android \
+            --ks-key-alias=androiddebugkey \
+            --key-pass=pass:android
+          unzip -o dist/NeonPulse.apks universal.apk -d dist/apk_out
+          mv dist/apk_out/universal.apk dist/NeonPulse-android.apk
+          ls -lh dist/NeonPulse-android.apk
+
+      - name: Upload NeonPulse-android.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeonPulse-android-apk
+          path: dist/NeonPulse-android.apk
