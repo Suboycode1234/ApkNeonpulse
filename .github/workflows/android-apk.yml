@@ -19,14 +19,14 @@ jobs:
           python-version: "3.13"
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "17"
 
       - name: Install Host Panda3D 1.11 Dev & Setuptools
         run: |
-          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install --upgrade pip setuptools wheel protobuf packaging
           pip install --pre --extra-index-url https://archive.panda3d.org/simple panda3d
           python -c "import panda3d; print('Installed Panda3D:', panda3d.__version__); assert panda3d.__version__.startswith('1.11')"
 
